@@ -23,22 +23,43 @@ public class CustomHttpServer {
 
 
 class HttpServer{
-    private String html = "<h1>Hello from the bedrock!!!</h1>";
     public void handleClient(Socket clientSocket){
         try {
             InputStream input = clientSocket.getInputStream();
             BufferedReader reader = new BufferedReader(new InputStreamReader(input));
-            String line;
-            while((line = reader.readLine()) != null && !line.isEmpty()){
-                System.out.println(line);
-            }
-
+            String line = reader.readLine();
+            String[] parts = line.split(" ");
+            String path = parts[1];
             OutputStream output = clientSocket.getOutputStream();
             PrintWriter writer = new PrintWriter(output,true);
-            writeStatusLine(writer);
-            writeHeaders(writer);
-            writeDelimeter(writer);
-            writeBody(writer);
+            while(line != null && !line.isEmpty()){
+                System.out.println(line);
+                line = reader.readLine();
+            }
+            switch(path){
+                case "/" -> {
+                    String html = "<h1>Hello world from bedrock!!!</h1>";
+                    String message = "HTTP/1.1 200 OK\r\n";
+                    writeStatusLine(writer,message);
+                    writeHeaders(writer,html);
+                    writeDelimeter(writer);
+                    writeBody(writer,html);
+
+                }
+                case "/favicon.ico" -> {
+                    String message = "HTTP/1.1 204 No Content\r\n";
+                    writeStatusLine(writer,message);
+                }
+                
+                default -> {
+                    String message = "HTTP/1.1 404 Not Found\r\n";
+                    String html = "<h1>404 Error: This path does not exist on Burhan's Engine!</h1>";
+                    writeStatusLine(writer,message);
+                    writeHeaders(writer,html);
+                    writeDelimeter(writer);
+                    writeBody(writer,html);
+                }
+            }
 
             writer.flush();
 
@@ -49,10 +70,10 @@ class HttpServer{
             System.out.println("Stream read failure : " + e.getMessage());
         }
     }
-    public void writeStatusLine(PrintWriter writer){
-        writer.print("HTTP/1.1 200 OK\r\n");
+    public void writeStatusLine(PrintWriter writer,String message){
+        writer.print(message);
     }
-    public void writeHeaders(PrintWriter writer){
+    public void writeHeaders(PrintWriter writer,String html){
         byte[] htmlBytes = html.getBytes(StandardCharsets.UTF_8);
         int length = htmlBytes.length;
         writer.print("Content-Type: text/html\r\n");
@@ -61,7 +82,7 @@ class HttpServer{
     public void writeDelimeter(PrintWriter writer){
         writer.print("\r\n");
     }
-    public void writeBody(PrintWriter writer){
+    public void writeBody(PrintWriter writer,String html){
         writer.print(html);
     }
 }
